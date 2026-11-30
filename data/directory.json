@@ -1,0 +1,39 @@
+[
+    {
+        "EmployeeId": "E1001",
+        "Username": "mlopez",
+        "Enabled": true,
+        "Groups": [
+            "Finance-Staff",
+            "ERP-Users"
+        ]
+    },
+    {
+        "EmployeeId": "E1002",
+        "Username": "jchen",
+        "Enabled": true,
+        "Groups": [
+            "IT-Staff",
+            "Ticketing-Agents",
+            "Domain-Admins"
+        ]
+    },
+    {
+        "EmployeeId": "E1004",
+        "Username": "tbaker",
+        "Enabled": true,
+        "Groups": [
+            "Finance-Staff",
+            "ERP-Users"
+        ]
+    },
+    {
+        "EmployeeId": "E1005",
+        "Username": "skim",
+        "Enabled": true,
+        "Groups": [
+            "IT-Staff",
+            "Ticketing-Agents"
+        ]
+    }
+]

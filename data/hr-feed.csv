@@ -1,0 +1,8 @@
+EmployeeId,FirstName,LastName,Department,JobTitle,Status,StartDate,EndDate
+E1001,Maria,Lopez,Finance,Accountant,Active,2021-03-15,
+E1002,James,Chen,IT,Help Desk Technician,Active,2022-07-01,
+E1003,Priya,Patel,Parks,Parks Supervisor,Active,2026-12-01,
+E1004,Tom,Baker,Finance,Finance Manager,Active,2019-05-20,
+E1005,Sarah,Kim,IT,Help Desk Technician,Terminated,2020-01-06,2026-11-30
+E1006,Leo,Garcia,Library,,Active,2026-12-01,
+E1007,Ana,Silva,Recreation,Wizard,Active,2026-12-01,

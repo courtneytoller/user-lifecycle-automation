@@ -1,0 +1,20 @@
+{
+    "Accountant": [
+        "Finance-Staff",
+        "ERP-Users"
+    ],
+    "Finance Manager": [
+        "Finance-Staff",
+        "Finance-Managers",
+        "ERP-Users",
+        "ERP-Approvers"
+    ],
+    "Help Desk Technician": [
+        "IT-Staff",
+        "Ticketing-Agents"
+    ],
+    "Parks Supervisor": [
+        "Parks-Staff",
+        "Scheduling-Users"
+    ]
+}
