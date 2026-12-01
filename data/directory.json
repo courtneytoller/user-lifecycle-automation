@@ -35,5 +35,13 @@
             "IT-Staff",
             "Ticketing-Agents"
         ]
+    },
+    {
+        "EmployeeId": "E9001",
+        "Username": "contractor1",
+        "Enabled": true,
+        "Groups": [
+            "Domain-Admins"
+        ]
     }
 ]
