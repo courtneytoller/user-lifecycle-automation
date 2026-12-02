@@ -2,13 +2,56 @@
 # Compares the HR feed (desired state) with the directory (current state
 # and decides what should happen for each employee. Makes NO changes.
 
-# --- Errors Stop Everything ---
+<# 
+.SYNOPSIS
+    Build a joiner/mover/leaver plan by comparing the HR feed with the directory.
+
+.DESCRIPTION
+    Reads the HR feed (desired state), the role map, and the directory (current state),
+    then outputs one planned action per change needed. Makes NO changes
+
+.PARAMETER HrFeedPath
+    Path to the HR CSV export.
+
+.PARAMETER DirectoryPath
+    Path to the directory JSON snapshot.
+
+        
+.PARAMETER RoleMapPath
+    Path to the role map JSON that defines which groups each job title gets.
+
+.PARAMETER AsOf
+    The date to treat as "today". Defaults to the current date.
+
+.EXAMPLE    
+    .\src\Get-LifecyclePlan.ps1
+
+.EXAMPLE
+    .\src\Get-LifecyclePlan.ps1 -AsOf '2026-11-30'
+
+#>
+[CmdletBinding()]
+param(
+    [ValidateScript({ Test-Path $_ -PathType Leaf })]
+    [string]$HrFeedPath = (Join-Path $PSScriptRoot '../data/hr-feed.csv'),
+
+    [ValidateScript({ Test-Path $_ -PathType Leaf })]
+    [string]$DirectoryPath = (Join-Path $PSScriptRoot '../data/directory.json'),
+
+    [ValidateScript({ Test-Path $_ -PathType Leaf })]
+      [string]$RoleMapPath = (Join-Path $PSScriptRoot '../config/role-map.json'),
+
+      [datetime]$AsOf = (Get-Date).Date    
+)
+
 $ErrorActionPreference = 'Stop'
 
 # --- Load the data ---
-$hr = Import-Csv (Join-Path $PSScriptRoot '../data/hr-feed.csv')
-$roles = Get-Content (Join-Path $PSScriptRoot '../config/role-map.json') -Raw | ConvertFrom-json
-$dir = Get-Content (Join-Path $PSScriptRoot '../data/directory.json') -Raw | ConvertFrom-json
+$hr = Import-Csv $HrFeedPath
+$roles = Get-Content $RoleMapPath -Raw | ConvertFrom-Json
+$dir = Get-Content $DirectoryPath -raw | ConvertFrom-Json
+
+
 
 # --- Decide what to do for each person in HR ---
 $plan = foreach ($person in $hr){
@@ -38,9 +81,25 @@ $plan = foreach ($person in $hr){
         continue
     }
 
-    #Step 6: No account means a joiner
-    if($null -eq $account){
-        [pscustomobject]@{ EmployeeId = $id; Action = 'Create'; Detail = "Create account with groups: $($shouldHave -join ', ')"}
+    # Step 5b: Start date must be a real date
+    try{
+        $startDate = [datetime]$person.StartDate
+    }
+    catch{
+        [pscustomobject]@{ EmployeeId = $id; Action = 'FlagHR'; Detail = "Invalid start date: '$($person.StartDate)'"}
+        continue
+    }
+
+    #Step 6: No account means a joiner. Future start dates get a disabled account.
+    if($null -eq $account) {
+        $groupList = $shouldHave -join ', '
+        if($startDate -gt $AsOf) {
+            [pscustomobject]@{ EmployeeId= $id; Action = 'PreProvision'; Detail = "Create DISABLED account with groups: $groupList. Enable on $($startDate.ToString('yyyy-MM-dd'))"}
+        }
+        else{
+            [pscustomobject]@{ EmployeeId = $id; Action = 'Create'; Detail = "Create account with groups: $groupList" }
+        }
+       
         continue
     }
 
