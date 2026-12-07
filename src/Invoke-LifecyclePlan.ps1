@@ -45,7 +45,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # -- Helper: add a timestamped line to the log (skipped during a dry run) ---
-function Write-Log {
+function Write-LifecycleLog {
     param([string]$Message)
     if (-not $WhatIfPreference) {
         $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
@@ -71,7 +71,7 @@ foreach ($item in $Plan) {
     elseif ($item.Action -in 'FlagHR', 'FlagOrphan') {
         # Never automatic: a person must look into these
         Write-Warning "$id needs review: $($item.Detail)"
-        Write-Log "NEEDS REVIEW $id $($item.Detail)"
+        Write-LifecycleLog "NEEDS REVIEW $id $($item.Detail)"
         $needsReview++
     }
     elseif ($item.Action -in 'AddGroup', 'RemoveGroup') {
@@ -80,7 +80,7 @@ foreach ($item in $Plan) {
         if ($privileged -contains $group) {
             # Privileged groups always need a human
             Write-Warning "$id needs approval: $($item.Action) $group (privileged group)"
-            Write-Log "NEEDS APPROVAL $id $($item.Action) $group"
+            Write-LifecycleLog "NEEDS APPROVAL $id $($item.Action) $group"
             $needsReview++
         }
         elseif ($item.Action -eq 'AddGroup') {
@@ -88,7 +88,7 @@ foreach ($item in $Plan) {
             if ($PSCmdlet.ShouldProcess($account.Username, "Add to group $group")) {
                 # Real world: Add-ADGroupMember -Identity $group -Members $account.Username
                 $account.Groups = @($account.Groups) + $group
-                Write-Log "APPLIED $id Added to $group"
+                Write-LifecycleLog "APPLIED $id Added to $group"
                 $applied++
             }
         }
@@ -97,7 +97,7 @@ foreach ($item in $Plan) {
             if ($PSCmdlet.ShouldProcess($account.Username, "Remove from group $group")) {
                 # Real world: Remove-ADGroupMember -Identity $group -Members $account.Username
                 $account.Groups = @($account.Groups | Where-Object { $_ -ne $group })
-                Write-Log "APPLIED $id Removed from $group"
+                Write-LifecycleLog "APPLIED $id Removed from $group"
                 $applied++
             }
         }
@@ -109,7 +109,7 @@ foreach ($item in $Plan) {
             $removed = $account.Groups -join ', '
             $account.Enabled = $false
             $account.Groups = @()
-            Write-Log "APPLIED $id Disabled; removed groups: $removed"
+            Write-LifecycleLog "APPLIED $id Disabled; removed groups: $removed"
             $applied++
         }
     }
@@ -124,13 +124,13 @@ foreach ($item in $Plan) {
         if ($PSCmdlet.ShouldProcess($id, "$($item.Action) account")) {
             # Real world: New-ADUser ... -Enabled $enabled, then Add-ADGroupMember
             $directory += [pscustomobject]@{ EmployeeId = $id; Username = $id.ToLower(); Enabled = $enabled; Groups = $standard }
-            Write-Log "APPLIED $id  $($item.Action): enabled=$enabled; groups: $($standard -join ', ')"
+            Write-LifecycleLog "APPLIED $id  $($item.Action): enabled=$enabled; groups: $($standard -join ', ')"
             $applied++
 
         }
         foreach ($group in $held) {
             Write-Warning "$id needs approval: AddGroup $group (privileged group)"
-            Write-Log "NEEDS APPROVAL $id AddGroup $group"
+            Write-LifecycleLog "NEEDS APPROVAL $id AddGroup $group"
             $needsReview++
         }
 
@@ -142,14 +142,13 @@ foreach ($item in $Plan) {
 }
 
 # --- Save and Summarize --
-if ($WhatIfPreference) {
-    Write-Host " `nDry run: no changes were made."
-}
-else {
+if (-not $WhatIfPreference) {
     ConvertTo-Json -InputObject $directory -Depth 5 | Set-Content -Path $OutputPath
-    Write-Log "RUN COMPLETE applied=$applied  needsReview=$needsReview"
-    if ($applied -eq 0) {
-        Write-Host "`nAlready up to date: no automatic changes were needed."
-    }
+    Write-LifecycleLog "RUN COMPLETE applied=$applied  needsReview=$needsReview"
 }
-Write-Host "Applied: $applied  Needs approval/review: $needsReview"
+
+if ($WhatIfPreference) { $status = 'Dry run: no changes made' }
+elseif ($applied -eq 0) { $status = 'Already up to date' }
+else { $status = 'Changes applied' }
+
+[pscustomobject]@{ Status = $status; Applied = $applied; NeedsReview = $needsReview }

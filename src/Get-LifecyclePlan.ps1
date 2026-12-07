@@ -31,6 +31,7 @@
 
 #>
 [CmdletBinding()]
+
 param(
     [ValidateScript({ Test-Path $_ -PathType Leaf })]
     [string]$HrFeedPath = (Join-Path $PSScriptRoot '../data/hr-feed.csv'),
@@ -48,6 +49,7 @@ $ErrorActionPreference = 'Stop'
 
 # --- Helper: build one plan card with a consistent shape ---
 function New-PlanItem {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only builds an object in memory; changes nothing.')]
     param (
         [Parameter(Mandatory)][string]$EmployeeId,
         [Parameter(Mandatory)][string]$Action,
