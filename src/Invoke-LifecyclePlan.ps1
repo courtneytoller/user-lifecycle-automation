@@ -5,7 +5,7 @@
 .DESCRIPTION
     Takes the plan from Get-Lifecycle.ps1 and applies routine changes.
     Changes involving privileged groups are skipped and reported for human approval,
-    Flags are reported for review. Every applied change is written to a log. 
+    Flags are reported for review. Every applied change is written to a log.
     Supports - WhatIf (dry run) and -Confirm (ask before each change).
     Practice version: reads the directory JSON and saves the results to a separate
     output file. If never edits the original sample data.
@@ -56,16 +56,16 @@ function Write-Log {
 #--- Setup ---
 $directory = @(Get-Content $DirectoryPath -Raw | ConvertFrom-Json)
 $privileged = Get-Content $PrivilegedGroupsPath -Raw | ConvertFrom-Json
-New-Item -ItemType Directory -Path (Split-Path $OutputPath), (Split-Path $LogPath) -Force -WhatIf:$false | Out-null
+New-Item -ItemType Directory -Path (Split-Path $OutputPath), (Split-Path $LogPath) -Force -WhatIf:$false | Out-Null
 
 $applied = 0
-$needsReview = 0 
+$needsReview = 0
 
 #--- Apply each plan item ---
 foreach ($item in $Plan) {
     $id = $item.EmployeeId
-    $account = $directory | Where-Object EmployeeId -eq $id
-    if ($item.Action -eq 'Nochange') {
+    $account = $directory | Where-Object EmployeeId -EQ $id
+    if ($item.Action -eq 'NoChange') {
         continue
     }
     elseif ($item.Action -in 'FlagHR', 'FlagOrphan') {
@@ -95,7 +95,7 @@ foreach ($item in $Plan) {
         else {
             if ($account.Groups -notcontains $group) { continue } # Already done (idempotent)
             if ($PSCmdlet.ShouldProcess($account.Username, "Remove from group $group")) {
-                 # Real world: Remove-ADGroupMember -Identity $group -Members $account.Username
+                # Real world: Remove-ADGroupMember -Identity $group -Members $account.Username
                 $account.Groups = @($account.Groups | Where-Object { $_ -ne $group })
                 Write-Log "APPLIED $id Removed from $group"
                 $applied++
@@ -116,28 +116,28 @@ foreach ($item in $Plan) {
     elseif ($item.Action -in 'Create', 'PreProvision') {
         if ($null -ne $account) { continue }  # Already exists (idempotent)
 
-         # Split the role's groups into routine vs. privileged
-         $standard = @($item.Groups | Where-Object { $privileged -notcontains $_})
-         $held = @($item.Groups | Where-Object { $privileged -contains $_})
-         $enabled = $item.Action -eq 'Create' # Preprovision means disabled 
+        # Split the role's groups into routine vs. privileged
+        $standard = @($item.Groups | Where-Object { $privileged -notcontains $_ })
+        $held = @($item.Groups | Where-Object { $privileged -contains $_ })
+        $enabled = $item.Action -eq 'Create' # PreProvision means disabled
 
-         if ($PSCmdlet.ShouldProcess($id, "$($item.Action) account")) {
+        if ($PSCmdlet.ShouldProcess($id, "$($item.Action) account")) {
             # Real world: New-ADUser ... -Enabled $enabled, then Add-ADGroupMember
-            $directory +=[pscustomobject]@{ EmployeeId= $id; Username = $id.ToLower(); Enabled = $enabled; Groups = $standard}
+            $directory += [pscustomobject]@{ EmployeeId = $id; Username = $id.ToLower(); Enabled = $enabled; Groups = $standard }
             Write-Log "APPLIED $id  $($item.Action): enabled=$enabled; groups: $($standard -join ', ')"
             $applied++
 
-         }
-         foreach ($group in $held) {
+        }
+        foreach ($group in $held) {
             Write-Warning "$id needs approval: AddGroup $group (privileged group)"
             Write-Log "NEEDS APPROVAL $id AddGroup $group"
             $needsReview++
-         }
+        }
 
     }
     else {
         # Never ignore an instruction we don't understand
-        throw "Unknown plan actioin '$($item.Action)' for $id"
+        throw "Unknown plan action '$($item.Action)' for $id"
     }
 }
 
@@ -146,7 +146,7 @@ if ($WhatIfPreference) {
     Write-Host " `nDry run: no changes were made."
 }
 else {
- ConvertTo-Json -InputObject $directory -Depth 5 | Set-Content -Path $OutputPath
+    ConvertTo-Json -InputObject $directory -Depth 5 | Set-Content -Path $OutputPath
     Write-Log "RUN COMPLETE applied=$applied  needsReview=$needsReview"
     if ($applied -eq 0) {
         Write-Host "`nAlready up to date: no automatic changes were needed."
