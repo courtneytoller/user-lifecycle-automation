@@ -27,16 +27,16 @@ Describe 'Invoke-LifecyclePlan' {
         & $applyScript -Plan $plan @common
         (Get-FileHash $sampleDirectory).Hash | Should -Be $before.Hash
     }
-    
+
 
     It 'never changes privileged groups' {
         & $applyScript -Plan $plan @common
         $after = Get-Content $output -Raw | ConvertFrom-Json
 
-        $james = $after | Where-Object EmployeeId -eq 'E1002'
+        $james = $after | Where-Object EmployeeId -EQ 'E1002'
         $james.Groups | Should -Contain 'Domain-Admins'
 
-        $tom = $after | Where-Object EmployeeId -eq 'E1004'
+        $tom = $after | Where-Object EmployeeId -EQ 'E1004'
         $tom.Groups | Should -Contain 'Finance-Managers'
         $tom.Groups | Should -Not -Contain 'ERP-Approvers'
     }
@@ -45,7 +45,7 @@ Describe 'Invoke-LifecyclePlan' {
         & $applyScript -Plan $plan @common
         $after = Get-Content $output -Raw | ConvertFrom-Json
 
-        $sarah = $after | Where-Object EmployeeId -eq 'E1005'
+        $sarah = $after | Where-Object EmployeeId -EQ 'E1005'
         $sarah.Enabled | Should -BeFalse
         @($sarah.Groups).Count | Should -Be 0
     }
@@ -54,7 +54,7 @@ Describe 'Invoke-LifecyclePlan' {
         & $applyScript -Plan $plan @common
         $after = Get-Content $output -Raw | ConvertFrom-Json
 
-        $priya = $after | Where-Object EmployeeId -eq 'E1003'
+        $priya = $after | Where-Object EmployeeId -EQ 'E1003'
         $priya.enabled | Should -BeTrue
         $priya.Groups | Should -Contain 'Parks-Staff'
     }
@@ -64,12 +64,12 @@ Describe 'Invoke-LifecyclePlan' {
         & $applyScript -Plan $earlyPlan @common
         $after = Get-Content $output -Raw | ConvertFrom-Json
 
-        $priya = $after | Where-Object EmployeeId -eq 'E1003'
-        $priya.Enabled | Should -BeFalse 
+        $priya = $after | Where-Object EmployeeId -EQ 'E1003'
+        $priya.Enabled | Should -BeFalse
     }
 
     It 'logs every applied change' {
-        & $applyScript -Plan $plan @common 
+        & $applyScript -Plan $plan @common
         $appliedLines = @(Get-Content $log | Where-Object { $_ -clike '*APPLIED*' })
         $appliedLines.Count | Should -Be 3
     }
